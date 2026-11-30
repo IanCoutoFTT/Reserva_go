@@ -17,6 +17,7 @@ jest.mock('@supabase/supabase-js', () => ({
     auth: {
       onAuthStateChange: jest.fn(),
       signOut: jest.fn(),
+      signInWithPassword: jest.fn(),
     },
     // O perfil próprio vem de rpc('get_my_profile').single() (migração 007).
     rpc: jest.fn(() => ({
@@ -48,6 +49,7 @@ import { AuthProvider, KEEP_SIGNED_IN_KEY, useAuth } from '../AuthContext';
 
 const mockOnAuthStateChange = supabase.auth.onAuthStateChange as jest.Mock;
 const mockSignOut = supabase.auth.signOut as jest.Mock;
+const mockSignInWithPassword = supabase.auth.signInWithPassword as jest.Mock;
 const mockDeleteAccount = mockDeleteAccountService as jest.Mock;
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
@@ -99,16 +101,48 @@ describe('AuthContext', () => {
     expect(result.current.user?.email).toBe('hospede@reservago.com');
   });
 
-  it('login com credenciais inválidas não autentica e mostra alerta', async () => {
+  it('login de usuário estático com senha errada não autentica, não vai ao Supabase e devolve erro', async () => {
     const { result } = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
+    let res: { error: string | null } | undefined;
     await act(async () => {
-      await result.current.login('hospede@reservago.com', 'senha-errada');
+      res = await result.current.login('hospede@reservago.com', 'senha-errada');
     });
 
     expect(result.current.user).toBeNull();
-    expect(Alert.alert).toHaveBeenCalled();
+    expect(res?.error).toBe('E-mail ou senha incorretos.');
+    expect(mockSignInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('login real (e-mail fora dos estáticos) chama signInWithPassword e repassa o erro traduzido', async () => {
+    mockSignInWithPassword.mockResolvedValue({
+      data: {},
+      error: { code: 'invalid_credentials', message: 'Invalid login credentials' },
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let res: { error: string | null; needsConfirmation?: boolean } | undefined;
+    await act(async () => {
+      res = await result.current.login(' Ana@Email.com ', 'qualquer1');
+    });
+
+    expect(mockSignInWithPassword).toHaveBeenCalledWith({ email: 'ana@email.com', password: 'qualquer1' });
+    expect(res).toEqual({ error: 'E-mail ou senha incorretos.', needsConfirmation: false });
+    expect(result.current.user).toBeNull();
+  });
+
+  it('login real bem-sucedido devolve sem erro (o perfil chega pelo onAuthStateChange)', async () => {
+    mockSignInWithPassword.mockResolvedValue({ data: { session: {} }, error: null });
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let res: { error: string | null } | undefined;
+    await act(async () => {
+      res = await result.current.login('ana@email.com', 'cabana2026');
+    });
+    expect(res?.error).toBeNull();
   });
 
   it('logout chama supabase.auth.signOut() e limpa o user do estado', async () => {

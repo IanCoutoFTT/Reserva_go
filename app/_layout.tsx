@@ -80,6 +80,11 @@ function RootLayoutNav() {
       <Stack initialRouteName="(tabs)">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="login" options={{ headerShown: false }} />
+        {/* Telas de acesso "Refúgio": cadastro e recuperação de senha */}
+        <Stack.Screen name="register" options={{ headerShown: false }} />
+        <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
+        <Stack.Screen name="verify-code" options={{ headerShown: false }} />
+        <Stack.Screen name="reset-password" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="select-role" options={{ headerShown: false }} />
         <Stack.Screen name="create-listing" options={{ headerShown: false }} />
         <Stack.Screen name="details" options={{ headerShown: false }} />
