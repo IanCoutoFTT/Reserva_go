@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { supabase } from '../lib/supabase';
+import { signInWithPassword } from '../services/authService';
 import { deleteAccount as deleteAccountInDb, updateRole as updateRoleInDb } from '../services/profileService';
 import type { Profile as DbProfile } from '../services/types';
 
@@ -84,11 +85,22 @@ const STATIC_USERS: { email: string; password: string; user: AppUser }[] = __DEV
   },
 ] : [];
 
+export interface LoginResult {
+  error: string | null;
+  needsConfirmation?: boolean;
+}
+
 interface AuthContextData {
   user: AppUser | null;
   session: Session | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /**
+   * Entra com e-mail e senha (Supabase Auth). `error` = mensagem pronta em
+   * português para mostrar na tela; `needsConfirmation` = a conta existe mas o
+   * e-mail ainda não foi confirmado (a tela manda para o código).
+   * Em __DEV__ os 3 usuários estáticos continuam funcionando antes do Supabase.
+   */
+  login: (email: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
   updateRole: (role: UserRole) => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -208,6 +220,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      // PASSWORD_RECOVERY (código de recuperação conferido em app/verify-code.tsx)
+      // cai no "else" de propósito: a sessão existe, mas o perfil só é carregado
+      // depois que a nova senha é gravada (USER_UPDATED, em app/reset-password.tsx).
       // Só recarrega o profile quando a identidade muda de fato — evita
       // sobrescrever alterações locais (ex: updateRole) a cada renovação
       // automática de token (TOKEN_REFRESHED).
@@ -224,18 +239,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = async (email: string, password: string) => {
-    if (!__DEV__) return; // login fixo só existe em desenvolvimento (S-13)
-    setLoading(true);
-    const found = STATIC_USERS.find(
-      (u) => u.email === email.trim().toLowerCase() && u.password === password
-    );
-    if (found) {
-      setUser(found.user);
-    } else {
-      Alert.alert('Erro', 'E-mail ou senha inválidos.');
+  const login = async (email: string, password: string): Promise<LoginResult> => {
+    const normalized = email.trim().toLowerCase();
+
+    // Login fixo só existe em desenvolvimento (S-13) - em release STATIC_USERS é [].
+    if (__DEV__) {
+      const found = STATIC_USERS.find((u) => u.email === normalized && u.password === password);
+      if (found) {
+        setUser(found.user);
+        return { error: null };
+      }
+      if (STATIC_USERS.some((u) => u.email === normalized)) {
+        return { error: 'E-mail ou senha incorretos.' };
+      }
     }
-    setLoading(false);
+
+    // Login real. Deu certo -> o Supabase dispara SIGNED_IN e o listener acima
+    // carrega o perfil (mesmo caminho do login com Google).
+    const result = await signInWithPassword(normalized, password);
+    return { error: result.error, needsConfirmation: result.needsConfirmation };
   };
 
   const logout = async () => {
@@ -325,4 +347,4 @@ export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth deve ser usado dentro de AuthProvider');
   return context;
-};
+};
