@@ -16,7 +16,7 @@ export const ALL_INTERESTS = [
 ];
 
 /** Data da última revisão dos textos abaixo. Atualize junto com qualquer mudança neles. */
-export const LEGAL_UPDATED = '15 de novembro de 2026';
+export const LEGAL_UPDATED = '11 de dezembro de 2026';
 
 /**
  * Canal para o titular exercer os direitos da LGPD. Enquanto a equipe não tiver um
@@ -37,7 +37,7 @@ export const PRIVACY_SECTIONS: InfoSection[] = [
   {
     icon: Database,
     title: 'Dados que coletamos',
-    body: 'Conta: nome, e-mail e foto vindos do login com Google. Perfil: biografia, interesses e telefone, se você informar. Uso: reservas, favoritos, avaliações, mensagens, notificações e denúncias que você fizer. Anfitriões: nome completo, CPF e chave Pix, para receber os repasses. Pagamentos: valor, forma de pagamento (Pix ou cartão) e situação, sem dados de cartão.',
+    body: 'Conta: nome e e-mail informados no cadastro ou recebidos do login com Google (que também envia a foto). No acesso por e-mail, a senha é tratada pelo serviço de autenticação do Supabase, que guarda apenas o hash dela. Perfil: biografia, interesses e telefone, se você informar. Uso: reservas, favoritos, avaliações, mensagens, notificações e denúncias que você fizer. Anfitriões: nome completo, CPF e chave Pix, para receber os repasses. Pagamentos: valor, forma de pagamento (Pix ou cartão) e situação, sem dados de cartão.',
   },
   {
     icon: CreditCard,
@@ -57,7 +57,7 @@ export const PRIVACY_SECTIONS: InfoSection[] = [
   {
     icon: Share2,
     title: 'Com quem compartilhamos',
-    body: 'Google (login). Supabase (hospedagem do banco de dados e dos arquivos). Stripe e provedor de Pix (pagamentos). O anfitrião vê seu nome, foto e as mensagens da sua reserva. Os administradores acessam dados para moderar anúncios e denúncias. Fora isso, não compartilhamos seus dados com terceiros.',
+    body: 'Google (quando você entra com ele). Supabase (login, hospedagem do banco de dados e dos arquivos). Stripe e provedor de Pix (pagamentos). O anfitrião vê seu nome, foto e as mensagens da sua reserva. Os administradores acessam dados para moderar anúncios e denúncias. Fora isso, não compartilhamos seus dados com terceiros.',
   },
   {
     icon: Wallet,
@@ -72,7 +72,7 @@ export const PRIVACY_SECTIONS: InfoSection[] = [
   {
     icon: Clock,
     title: 'Por quanto tempo guardamos',
-    body: 'Enquanto a sua conta existir. Ao excluir a conta: seu telefone, biografia e interesses são apagados, suas cabanas saem do ar e suas reservas futuras são canceladas. Registros de reservas, pagamentos e avaliações já realizados podem ser mantidos pelo tempo necessário para segurança e obrigações legais.',
+    body: 'Enquanto a sua conta existir. Ao excluir a conta: seu telefone, biografia e interesses são apagados, suas cabanas saem do ar e suas reservas futuras são canceladas. Se você entrar de novo com o mesmo e-mail, pode reativar a conta. Registros de reservas, pagamentos e avaliações já realizados podem ser mantidos pelo tempo necessário para segurança e obrigações legais.',
   },
   {
     icon: UserCheck,
@@ -95,7 +95,7 @@ export const TERMS_SECTIONS: InfoSection[] = [
   {
     icon: UserCheck,
     title: 'Conta e uso',
-    body: 'Você entra com a sua conta Google, deve ter 18 anos ou mais e se responsabiliza por manter os seus dados verdadeiros e pelo que fizer na sua conta. É proibido usar o app para fraude, assédio, spam ou qualquer atividade ilegal.',
+    body: 'Você entra com a sua conta Google ou com e-mail e senha, deve ter 18 anos ou mais e se responsabiliza por manter os seus dados verdadeiros e pelo que fizer na sua conta. É proibido usar o app para fraude, assédio, spam ou qualquer atividade ilegal.',
   },
   {
     icon: Home,

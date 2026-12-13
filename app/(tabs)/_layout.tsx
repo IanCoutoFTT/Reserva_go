@@ -26,6 +26,8 @@ export default function TabLayout() {
         tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
         // Mantém o título no topo por padrão (exceto na Home)
         headerShown: false,
+        // Cinco abas lado a lado: com a fonte do Android ampliada, "Mensagens" era cortado.
+        tabBarAllowFontScaling: false,
         // Soma a área segura de baixo (barra de gestos do Android): com altura fixa
         // de 65, o indicador de gestos cobria o rótulo "Mensagens".
         tabBarStyle: {

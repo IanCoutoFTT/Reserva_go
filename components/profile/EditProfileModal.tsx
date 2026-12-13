@@ -30,7 +30,7 @@ export function EditProfileModal({
   // O botão Salvar Alterações não pode ficar atrás da barra de navegação do Android.
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}

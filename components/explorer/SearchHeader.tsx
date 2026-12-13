@@ -43,6 +43,7 @@ export function SearchHeader({
             ref={inputRef}
             style={styles.searchInput}
             placeholder="Buscar cabanas, lugares..."
+            maxFontSizeMultiplier={1.2}
             placeholderTextColor="#9CA3AF"
             value={searchQuery}
             onChangeText={onChangeSearchQuery}

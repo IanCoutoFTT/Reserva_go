@@ -4,7 +4,11 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { signInWithPassword } from '../services/authService';
-import { deleteAccount as deleteAccountInDb, updateRole as updateRoleInDb } from '../services/profileService';
+import {
+  deleteAccount as deleteAccountInDb,
+  reactivateAccount as reactivateAccountInDb,
+  updateRole as updateRoleInDb,
+} from '../services/profileService';
 import type { Profile as DbProfile } from '../services/types';
 
 // Preferência do usuário (por dispositivo, não por conta) sobre manter ou não
@@ -103,7 +107,8 @@ interface AuthContextData {
   login: (email: string, password: string) => Promise<LoginResult>;
   logout: () => Promise<void>;
   updateRole: (role: UserRole) => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  /** Pede confirmação e exclui a conta. `onDeleted` roda depois que a pessoa foi desconectada. */
+  deleteAccount: (onDeleted?: () => void) => Promise<void>;
   /** Recarrega profiles pra sessão atual - usado por quem grava direto no banco (ex.: salvar edição de perfil) pra refletir o dado confirmado sem esperar um evento do onAuthStateChange. No-op pra usuário estático/sem sessão. */
   refreshUser: () => Promise<void>;
 }
@@ -114,6 +119,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const endSession = async () => {
+    await supabase.auth.signOut().catch(() => {});
+    setSession(null);
+    setUser(null);
+  };
+
+  const offerReactivation = (activeSession: Session) => {
+    Alert.alert(
+      'Conta desativada',
+      'Esta conta foi excluída. Quer reativá-la e continuar usando o ReservaGO?',
+      [
+        { text: 'Agora não', style: 'cancel', onPress: () => { endSession(); } },
+        {
+          text: 'Reativar conta',
+          onPress: async () => {
+            const { data: reactivated, error } = await reactivateAccountInDb();
+            if (error || !reactivated) {
+              console.log('[auth] não foi possível reativar ->', error);
+              await endSession();
+              Alert.alert('Não foi possível reativar', 'Tente novamente em instantes ou fale com o suporte.');
+              return;
+            }
+            await loadProfileForSession(activeSession);
+            Alert.alert('Conta reativada', 'Que bom ter você de volta! Se você tinha anúncios, eles voltam depois de uma nova aprovação.');
+          },
+        },
+      ],
+      { cancelable: false }
+    );
+  };
 
   // Busca a linha em `profiles` correspondente à sessão do Supabase.
   // Não cria nada aqui: a trigger handle_new_user (schema.sql) já garante
@@ -139,12 +175,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // PGRST116 = nenhuma linha visível: a conta foi excluída (profiles.deleted_at
     // esconde a linha via RLS) ou nunca teve perfil. Não dá pra deixar entrar
     // como "hóspede" - antes uma conta excluída voltava a funcionar no login.
+    // Quem acabou de provar que é o dono (fez login) pode reativar na hora.
     if (error?.code === 'PGRST116') {
-      console.log('[auth] perfil indisponível (conta excluída?) - encerrando sessão');
-      await supabase.auth.signOut().catch(() => {});
-      setSession(null);
+      console.log('[auth] perfil indisponível (conta excluída?) - oferecendo reativação');
       setUser(null);
-      Alert.alert('Conta indisponível', 'Esta conta foi excluída ou não está mais ativa.');
+      offerReactivation(activeSession);
       return;
     }
 
@@ -293,11 +328,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((prev) => (prev ? { ...prev, role: data?.role ?? role } : null));
   };
 
-  const deleteAccount = async () => {
+  const deleteAccount = async (onDeleted?: () => void) => {
     if (!user) return;
     Alert.alert(
       'Excluir conta',
-      'Tem certeza? Seus dados de perfil serão desativados e você será desconectado. Essa ação não pode ser desfeita por você mesmo.',
+      'Tem certeza? Sua conta será desativada, seus anúncios saem do ar e as reservas futuras são canceladas. Para reativar, é só entrar de novo com o mesmo e-mail.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -322,6 +357,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               console.log('[auth] signOut (delete) lançou exceção ->', e?.message ?? e);
             } finally {
               setUser(null);
+              onDeleted?.();
             }
           },
         },

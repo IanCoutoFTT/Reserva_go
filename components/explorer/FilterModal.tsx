@@ -32,7 +32,7 @@ export function FilterModal({
   // Os botões Limpar/Aplicar não podem ficar atrás da barra de navegação do Android.
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalSheet}>
           <View style={styles.modalHandle} />

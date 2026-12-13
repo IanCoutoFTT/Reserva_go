@@ -64,6 +64,9 @@ export function AuthShell({
   const wide = mounted && width >= WIDE_BREAKPOINT;
   const [termsOpen, setTermsOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  // No celular o conteúdo rola por baixo da barra de status (tela de ponta a ponta). Ao rolar,
+  // uma faixa escura entra ali para o relógio e a bateria (brancos) continuarem legíveis.
+  const [scrolled, setScrolled] = useState(false);
 
   return (
     <View style={styles.root} testID={testID}>
@@ -75,6 +78,8 @@ export function AuthShell({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
           bounces={false}
+          scrollEventThrottle={16}
+          onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 8)}
         >
           {/* PAINEL DE IMAGEM */}
           <ImageBackground
@@ -108,7 +113,7 @@ export function AuthShell({
                   {heroTitle}
                   {heroTitleAccent ? <Text style={styles.heroTitleAccent}> {heroTitleAccent}</Text> : null}
                 </Text>
-                <Text style={[styles.heroSubtitle, !wide && styles.heroSubtitleMobile]} numberOfLines={wide ? undefined : 3}>
+                <Text style={[styles.heroSubtitle, !wide && styles.heroSubtitleMobile]}>
                   {heroSubtitle}
                 </Text>
                 {wide && heroFooter ? <View style={styles.heroFooter}>{heroFooter}</View> : null}
@@ -158,6 +163,10 @@ export function AuthShell({
         </ScrollView>
       </KeyboardAvoidingView>
 
+      {!wide && scrolled && insets.top > 0 ? (
+        <View testID="auth-statusbar-backdrop" style={[styles.statusBackdrop, { height: insets.top }]} pointerEvents="none" />
+      ) : null}
+
       <InfoModal
         visible={privacyOpen}
         onClose={() => setPrivacyOpen(false)}
@@ -181,11 +190,13 @@ export function AuthShell({
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: RF.paper },
   flex: { flex: 1 },
+  statusBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: RF.pine },
   scroll: { flexGrow: 1, backgroundColor: RF.paper },
   scrollWide: { flexDirection: 'row', minHeight: '100%' as any },
 
-  heroMobile: { height: 320, backgroundColor: RF.pine },
-  heroMobileCompact: { height: 250 },
+  // altura mínima (e não fixa): com a fonte ampliada o painel cresce em vez de cortar o texto
+  heroMobile: { minHeight: 320, backgroundColor: RF.pine },
+  heroMobileCompact: { minHeight: 250 },
   heroWide: { flex: 54, backgroundColor: RF.pine, minHeight: 640 },
   heroImage: { resizeMode: 'cover' },
   scrimTop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(22,40,31,0.45)' },
@@ -194,7 +205,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(22,40,31,0.55)',
   },
   heroContent: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 28 },
-  heroContentMobile: { paddingBottom: 44 },
+  heroContentMobile: { flexGrow: 1, flexShrink: 0, flexBasis: 'auto', gap: 16, paddingBottom: 44 },
   heroTextWide: { maxWidth: 560 },
 
   glassPill: {

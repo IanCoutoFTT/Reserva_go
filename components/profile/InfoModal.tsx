@@ -17,7 +17,7 @@ export function InfoModal({ visible, onClose, title, subtitle, sections, footerT
   // O fim do texto não pode ficar atrás da barra de navegação do Android.
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} animationType="slide" transparent>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.infoModalContent}>
           <View style={styles.modalHeader}>
@@ -25,7 +25,7 @@ export function InfoModal({ visible, onClose, title, subtitle, sections, footerT
               <Text style={styles.modalTitle}>{title}</Text>
               <Text style={styles.modalSubtitle}>{subtitle}</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeModalBtn}>
+            <TouchableOpacity onPress={onClose} style={styles.closeModalBtn} accessibilityRole="button" accessibilityLabel="Fechar">
               <X size={24} color="#6B7280" />
             </TouchableOpacity>
           </View>

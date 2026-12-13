@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
   KeyboardAvoidingView, Platform,
   ScrollView,
   StyleSheet,
@@ -325,8 +326,24 @@ export default function CreateListingScreen() {
           <Text style={styles.label}>Localização</Text>
           <View style={styles.inputWrapper}>
             <MapPin size={20} color="#9CA3AF" style={styles.inputIcon} />
-            <TextInput style={styles.input} placeholder="Cidade e Estado" value={location} onChangeText={setLocation} maxLength={LISTING_LIMITS.locationMax} />
+            <TextInput style={styles.input} placeholder="Rua, número, cidade e estado" value={location} onChangeText={setLocation} maxLength={LISTING_LIMITS.locationMax} />
           </View>
+          {/* O hóspede abre o mapa com este mesmo texto: o anfitrião confere antes de publicar. */}
+          {location.trim().length >= 3 ? (
+            <TouchableOpacity
+              style={styles.checkMap}
+              onPress={() =>
+                Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location.trim())}`).catch(() =>
+                  Alert.alert('Mapa indisponível', 'Não foi possível abrir o mapa neste aparelho.')
+                )
+              }
+              accessibilityRole="button"
+              testID="check-location-map"
+            >
+              <MapPin size={16} color="#2D5A27" />
+              <Text style={styles.checkMapText}>Conferir no mapa</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Preço */}
@@ -485,6 +502,8 @@ const styles = StyleSheet.create({
   },
   photoUploadText: { color: '#6B7280', marginTop: 10, fontWeight: '500' },
   uploadedImage: { width: '100%', height: '100%', resizeMode: 'cover' },
+  checkMap: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, alignSelf: 'flex-start' },
+  checkMapText: { color: '#2D5A27', fontWeight: '600', fontSize: 14 },
   inputGroup: { marginBottom: 24 },
   label: { fontSize: 14, fontWeight: '600', color: '#374151', marginBottom: 4 },
   labelSub: { fontSize: 12, color: '#9CA3AF', marginBottom: 12 },

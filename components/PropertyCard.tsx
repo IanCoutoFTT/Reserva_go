@@ -107,8 +107,9 @@ const styles = StyleSheet.create({
   },
   cardInfo: { padding: 15 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '600' },
-  rating: { flexDirection: 'row', alignItems: 'center' },
+  // o título encolhe e quebra a linha; a nota nunca é empurrada para fora do cartão
+  cardTitle: { flex: 1, marginRight: 8, fontSize: 16, fontWeight: '600' },
+  rating: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
   ratingText: { marginLeft: 4, fontSize: 14, fontWeight: 'bold' },
   cardLocation: { color: '#6B7280', fontSize: 13, marginVertical: 5, flexDirection: 'row', alignItems: 'center' },
   cardPrice: { fontSize: 15, fontWeight: 'bold', color: '#2D5A27' },

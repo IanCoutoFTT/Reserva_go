@@ -232,7 +232,9 @@ const styles = StyleSheet.create({
     backgroundColor: RF.white, borderWidth: 1, borderColor: RF.border, borderRadius: 14,
     paddingHorizontal: 14, minHeight: 54,
   },
-  inputWrapFocused: { borderColor: RF.moss, shadowColor: RF.moss, shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 0 }, elevation: 1 },
+  // Só a cor da borda: com a nova arquitetura, ligar elevation/sombra no foco faz o Android
+  // recriar a View em volta do TextInput, e o campo perde o foco na hora.
+  inputWrapFocused: { borderColor: RF.moss },
   inputWrapError: { borderColor: RF.error },
   // outlineStyle: tira a borda preta de foco do navegador (web); a moldura verde já indica o foco.
   input: { flex: 1, fontSize: 15, color: '#292524', paddingVertical: 14, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) },
