@@ -52,6 +52,10 @@ import MessagesScreen from '../../app/(tabs)/messages';
 import { getConversations, getMessages } from '../../services/messageService';
 import { setPendingChat } from '../../lib/pendingChat';
 
+// A primeira renderização da tela é lenta (carrega ícones e módulos) e, no servidor
+// do CI com vários testes em paralelo, passava dos 5 s padrão do Jest.
+jest.setTimeout(30000);
+
 const conversation = {
   id: 'conv-1',
   guest_id: 'guest-uuid',
@@ -76,7 +80,7 @@ it('chegando pelo "Contato": abre a conversa direto e consome o parâmetro', asy
   mockParams = { conversationId: 'conv-1' };
   render(<MessagesScreen />);
 
-  await waitFor(() => expect(screen.getByText('Olá, posso ajudar?')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Olá, posso ajudar?')).toBeTruthy(), { timeout: 15000 });
   expect(mockRouter.setParams).toHaveBeenCalledWith({ conversationId: '' });
 });
 
