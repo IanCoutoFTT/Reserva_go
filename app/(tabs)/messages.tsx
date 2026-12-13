@@ -1,5 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { takePendingChat } from '../../lib/pendingChat';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, StyleSheet, Text, View, FlatList, Image,
@@ -297,6 +298,7 @@ export default function MessagesScreen() {
   loadConversationsRef.current = loadConversations;
   const activeChatRef = useRef<Chat | null>(null);
   activeChatRef.current = activeChat;
+  const openChatRef = useRef<(chat: Chat) => void>(() => {});
 
   const resyncMessages = useCallback(() => {
     if (!user?.id) return;
@@ -326,6 +328,30 @@ export default function MessagesScreen() {
       if (hasLoadedConversationsRef.current) loadConversationsRef.current();
     }, [])
   );
+
+  // "Contato" na tela da cabana: abre direto o chat com o anfitrião, sem depender
+  // do parâmetro da rota nem da lista (a conversa acabou de ser criada).
+  const openPendingChat = useCallback(() => {
+    const pending = takePendingChat();
+    if (!pending) return;
+    openChatRef.current({
+      id: pending.conversationId,
+      hostName: pending.hostName,
+      lastMessage: '',
+      time: '',
+      avatar: pending.avatar,
+      unread: false,
+      isSupport: false,
+      messages: [],
+      isReal: true,
+    });
+    autoOpenedIdRef.current = pending.conversationId;
+    loadConversationsRef.current();
+  }, []);
+  useFocusEffect(openPendingChat);
+  useEffect(() => {
+    openPendingChat();
+  }, [openPendingChat, openConversationId]);
 
   useEffect(() => {
     loadConversations();
@@ -409,6 +435,8 @@ export default function MessagesScreen() {
       }
     });
   };
+
+  openChatRef.current = openChat;
 
   // Monta as opções de "nova conversa" a partir do histórico real de
   // reservas do hóspede (bookings.properties.owner_id) - só abre a lista
@@ -503,12 +531,22 @@ export default function MessagesScreen() {
   // pode estar desatualizada logo na primeira tentativa - por isso recarrega
   // uma vez se não achar de primeira, antes de desistir.
   useEffect(() => {
-    if (!openConversationId || autoOpenedIdRef.current === openConversationId) return;
+    if (!openConversationId) {
+      // Parâmetro já consumido: o próximo toque em "Contato" precisa abrir de novo,
+      // mesmo que seja a mesma conversa.
+      autoOpenedIdRef.current = null;
+      autoOpenRetriedRef.current = null;
+      return;
+    }
+    if (autoOpenedIdRef.current === openConversationId) return;
 
     const chat = chats.find((c) => c.id === openConversationId);
     if (chat) {
       autoOpenedIdRef.current = openConversationId;
       openChat(chat);
+      // A aba fica montada o tempo todo; sem limpar, o parâmetro continuava lá e o
+      // segundo "Contato" caía só na lista de conversas.
+      router.setParams?.({ conversationId: '' });
       return;
     }
 
@@ -521,11 +559,7 @@ export default function MessagesScreen() {
 
   // Escolhe a foto na galeria (qualidade reduzida para ficar dentro dos 3 MB) e mostra a prévia.
   const pickChatImage = async () => {
-    const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!granted) {
-      Alert.alert('Permissão necessária', 'Permita o acesso à galeria para enviar fotos.');
-      return;
-    }
+    // Sem pedir permissão: o seletor de fotos do sistema entrega só a imagem escolhida.
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 0.6 });
     if (result.canceled || !result.assets?.[0]) return;
     const asset = result.assets[0];

@@ -111,8 +111,8 @@ UPDATE profiles SET role = 'admin'     WHERE id = '00000000-0000-4000-a000-00000
 UPDATE profiles SET role = 'admin', deleted_at = NOW() WHERE id = '00000000-0000-4000-a000-00000000000e';
 
 INSERT INTO properties (id, owner_id, title, location, price, status) VALUES
-  ('00000000-0000-4000-a000-0000000000f1', '00000000-0000-4000-a000-00000000000b', 'Cabana Teste Ativa',    'GO', 300, 'ativo'),
-  ('00000000-0000-4000-a000-0000000000f2', '00000000-0000-4000-a000-00000000000b', 'Cabana Teste Pendente', 'GO', 200, 'pendente');
+  ('00000000-0000-4000-a000-0000000000f1', '00000000-0000-4000-a000-00000000000b', 'Cabana Teste Ativa',    'Goiania, GO', 300, 'ativo'),
+  ('00000000-0000-4000-a000-0000000000f2', '00000000-0000-4000-a000-00000000000b', 'Cabana Teste Pendente', 'Goiania, GO', 200, 'pendente');
 
 INSERT INTO bookings (id, property_id, guest_id, check_in, check_out, pay_method, price_per_night, total) VALUES
   -- reserva futura da vítima
@@ -146,7 +146,7 @@ INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
   ('00000000-0000-4000-a000-000000000010', 'exanfitriao@teste.local', '{"full_name":"Ex Anfitriao"}');
 UPDATE profiles SET role = 'anfitriao' WHERE id = '00000000-0000-4000-a000-000000000010';
 INSERT INTO properties (id, owner_id, title, location, price, status) VALUES
-  ('00000000-0000-4000-a000-0000000000f3', '00000000-0000-4000-a000-000000000010', 'Cabana de Conta Excluida', 'GO', 250, 'ativo');
+  ('00000000-0000-4000-a000-0000000000f3', '00000000-0000-4000-a000-000000000010', 'Cabana de Conta Excluida', 'Goiania, GO', 250, 'ativo');
 INSERT INTO conversations (id, property_id, guest_id, host_id) VALUES
   ('00000000-0000-4000-a000-0000000000c3', '00000000-0000-4000-a000-0000000000f1', '00000000-0000-4000-a000-00000000000f', '00000000-0000-4000-a000-00000000000b');
 UPDATE profiles SET deleted_at = NOW()
@@ -231,11 +231,11 @@ SELECT pg_temp.t('cabanas', 'Anfitrião cria cabana já "ativo" e em destaque', 
   $c$SELECT EXISTS (SELECT 1 FROM properties WHERE title = 'Burla' AND (status = 'ativo' OR featured OR rating = 5))$c$, 'bloqueado');
 
 SELECT pg_temp.t('cabanas', 'Anfitrião cria cabana normal (fica pendente)', '00000000-0000-4000-a000-00000000000b',
-  $q$INSERT INTO properties (owner_id, title, price) VALUES ('00000000-0000-4000-a000-00000000000b', 'Legitima', 150)$q$,
+  $q$INSERT INTO properties (owner_id, title, location, price) VALUES ('00000000-0000-4000-a000-00000000000b', 'Legitima', 'Goiania, GO', 150)$q$,
   $c$SELECT EXISTS (SELECT 1 FROM properties WHERE title = 'Legitima' AND status = 'pendente')$c$, 'permitido');
 
 SELECT pg_temp.t('cabanas', 'Hóspede (não anfitrião) publica cabana', '00000000-0000-4000-a000-00000000000a',
-  $q$INSERT INTO properties (owner_id, title, price) VALUES ('00000000-0000-4000-a000-00000000000a', 'Hospede publicando', 100)$q$,
+  $q$INSERT INTO properties (owner_id, title, location, price) VALUES ('00000000-0000-4000-a000-00000000000a', 'Hospede publicando', 'Goiania, GO', 100)$q$,
   $c$SELECT EXISTS (SELECT 1 FROM properties WHERE title = 'Hospede publicando')$c$, 'bloqueado');
 
 SELECT pg_temp.t('cabanas', 'Anfitrião aprova a própria cabana (status ativo)', '00000000-0000-4000-a000-00000000000b',
@@ -596,7 +596,7 @@ SELECT pg_temp.t('conta excluída', 'Conta excluída troca de role via set_own_r
   $c$SELECT role = 'anfitriao' FROM profiles WHERE id = '00000000-0000-4000-a000-00000000000f'$c$, 'bloqueado');
 
 SELECT pg_temp.t('conta excluída', 'Anfitrião excluído publica cabana nova', '00000000-0000-4000-a000-000000000010',
-  $q$INSERT INTO properties (owner_id, title, location, price) VALUES ('00000000-0000-4000-a000-000000000010', 'Nova', 'GO', 100)$q$,
+  $q$INSERT INTO properties (owner_id, title, location, price) VALUES ('00000000-0000-4000-a000-000000000010', 'Nova', 'Goiania, GO', 100)$q$,
   $c$SELECT EXISTS (SELECT 1 FROM properties WHERE owner_id = '00000000-0000-4000-a000-000000000010' AND title = 'Nova')$c$, 'bloqueado');
 
 -- T-02: cabana de anfitrião que excluiu a conta continua no ar e reservável.

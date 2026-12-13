@@ -133,11 +133,7 @@ export default function ProfileScreen() {
 
   const pickProfileImage = async () => {
     try {
-      const { granted } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!granted) {
-        Alert.alert('Permissão Necessária', 'Você precisa permitir o acesso à galeria para alterar a foto!');
-        return;
-      }
+      // Sem pedir permissão: o seletor de fotos do sistema entrega só a imagem escolhida.
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
@@ -357,7 +353,7 @@ export default function ProfileScreen() {
             <LogOut size={20} color="#EF4444" />
             <Text style={styles.logoutText}>Sair da conta</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.deleteButton} onPress={deleteAccount}>
+          <TouchableOpacity style={styles.deleteButton} onPress={() => deleteAccount(() => router.push('/login'))}>
             <Trash2 size={20} color="#EF4444" />
             <Text style={styles.deleteText}>Excluir conta</Text>
           </TouchableOpacity>

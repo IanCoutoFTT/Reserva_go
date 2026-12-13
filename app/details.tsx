@@ -24,6 +24,7 @@ import {
     View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { ImageGallery } from '../components/ImageGallery';
 import { useAuth } from '../context/AuthContext';
 import { useBookings } from '../context/BookingContext';
@@ -33,6 +34,7 @@ import { CARD_ENABLED } from '../lib/card';
 import { rateLimitMessage } from '../lib/rateLimit';
 import { PIX_ENABLED } from '../lib/pix';
 import { checkAvailability, createBooking } from '../services/bookingService';
+import { setPendingChat } from '../lib/pendingChat';
 import { getOrCreateConversation } from '../services/messageService';
 import { getProfile } from '../services/profileService';
 import { getPropertyById } from '../services/propertyService';
@@ -423,6 +425,11 @@ export default function DetailsScreen() {
       return;
     }
 
+    setPendingChat({
+      conversationId,
+      hostName: hostProfile?.name || 'Anfitrião',
+      avatar: hostProfile?.avatar_url ?? null,
+    });
     router.push({ pathname: '/(tabs)/messages', params: { conversationId } });
   };
 
@@ -580,6 +587,9 @@ export default function DetailsScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Aqui o topo é uma foto: relógio e bateria claros, sobre uma faixa escura que continua
+          legível quando a tela rola e o texto passa por baixo da barra de status. */}
+      <StatusBar style="light" />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 120 }}>
         <View style={styles.imageHeader}>
           <ImageGallery images={galleryImages} height={350} />
@@ -754,6 +764,7 @@ export default function DetailsScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+      <View testID="details-statusbar-scrim" pointerEvents="none" style={[styles.statusScrim, { height: insets.top }]} />
 
       <View style={[styles.footer, { paddingBottom: 20 + insets.bottom }]}>
         <View>
@@ -947,6 +958,7 @@ export default function DetailsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   imageHeader: { height: 350 },
+  statusScrim: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
   mainImage: { width: '100%', height: '100%' },
   backButton: { position: 'absolute', top: 50, left: 20, backgroundColor: '#fff', padding: 8, borderRadius: 25 },
   heartButton: { position: 'absolute', top: 50, right: 20, backgroundColor: 'rgba(0,0,0,0.3)', padding: 8, borderRadius: 25 },

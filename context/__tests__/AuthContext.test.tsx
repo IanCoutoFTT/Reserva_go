@@ -36,6 +36,7 @@ jest.mock('@supabase/supabase-js', () => ({
 // função corretamente, não a query em si (isso já é coberto em
 // services/__tests__/profileService.test.ts).
 jest.mock('../../services/profileService', () => ({
+  reactivateAccount: jest.fn(),
   updateRole: jest.fn(),
   deleteAccount: jest.fn(),
 }));
@@ -44,7 +45,10 @@ jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../../lib/supabase';
-import { deleteAccount as mockDeleteAccountService } from '../../services/profileService';
+import {
+  deleteAccount as mockDeleteAccountService,
+  reactivateAccount as mockReactivateService,
+} from '../../services/profileService';
 import { AuthProvider, KEEP_SIGNED_IN_KEY, useAuth } from '../AuthContext';
 
 const mockOnAuthStateChange = supabase.auth.onAuthStateChange as jest.Mock;
@@ -361,7 +365,7 @@ describe('AuthContext', () => {
     expect((supabase.rpc as jest.Mock).mock.calls.length).toBe(rpcCallsBefore);
   });
 
-  it('conta excluída (perfil escondido pela RLS, PGRST116): encerra a sessão em vez de entrar como hóspede', async () => {
+  const signInDeletedAccount = async () => {
     (supabase.rpc as jest.Mock).mockReturnValueOnce({
       single: jest.fn().mockResolvedValue({ data: null, error: { code: 'PGRST116', message: 'no rows' } }),
     });
@@ -370,12 +374,61 @@ describe('AuthContext', () => {
       return { data: { subscription: { unsubscribe: jest.fn() } } };
     });
 
-    const { result } = renderHook(() => useAuth(), { wrapper });
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    const hook = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    const call = (Alert.alert as jest.Mock).mock.calls.find((c) => c[0] === 'Conta desativada');
+    return { ...hook, buttons: call?.[2] as { text: string; onPress: () => void }[] };
+  };
+
+  it('conta excluída (PGRST116): não entra como hóspede e oferece reativar', async () => {
+    const { result, buttons } = await signInDeletedAccount();
 
     expect(result.current.user).toBeNull();
+    expect(buttons.map((b) => b.text)).toEqual(['Agora não', 'Reativar conta']);
+  });
+
+  it('conta excluída, "Agora não": encerra a sessão', async () => {
+    const { result, buttons } = await signInDeletedAccount();
+
+    await act(async () => {
+      buttons[0].onPress();
+    });
+
     expect(mockSignOut).toHaveBeenCalled();
-    expect(Alert.alert).toHaveBeenCalledWith('Conta indisponível', expect.any(String));
+    expect(result.current.user).toBeNull();
+  });
+
+  it('conta excluída, "Reativar conta": chama o banco e entra', async () => {
+    const { result, buttons } = await signInDeletedAccount();
+    (mockReactivateService as jest.Mock).mockResolvedValueOnce({ data: true, error: null });
+    (supabase.rpc as jest.Mock).mockReturnValueOnce({
+      single: jest.fn().mockResolvedValue({
+        data: { id: 'deleted-uuid', name: 'De Volta', email: 'x@y.com', role: 'anfitriao', interests: [] },
+        error: null,
+      }),
+    });
+
+    await act(async () => {
+      await buttons[1].onPress();
+    });
+
+    expect(mockReactivateService).toHaveBeenCalled();
+    expect(result.current.user?.name).toBe('De Volta');
+    expect(result.current.user?.role).toBe('anfitriao');
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it('conta excluída, reativação falha: avisa e encerra a sessão', async () => {
+    const { result, buttons } = await signInDeletedAccount();
+    (mockReactivateService as jest.Mock).mockResolvedValueOnce({ data: null, error: 'função não encontrada' });
+
+    await act(async () => {
+      await buttons[1].onPress();
+    });
+
+    expect(mockSignOut).toHaveBeenCalled();
+    expect(result.current.user).toBeNull();
+    expect(Alert.alert).toHaveBeenCalledWith('Não foi possível reativar', expect.any(String));
   });
 
   it('banco sem a migração 007 (get_my_profile inexistente, PGRST202): cai na leitura direta e mantém a role real', async () => {

@@ -112,6 +112,16 @@ export async function uploadAvatar(uri: string, userId: string): Promise<Service
  * tira do ar as cabanas do usuário. Só age sobre quem está logado: o `id` é
  * mantido na assinatura para não mudar quem chama e é devolvido no sucesso.
  */
+/**
+ * Reativa a conta excluída de quem está logado (migração 024).
+ * data = true se reativou; false se não havia conta excluída para reativar.
+ */
+export async function reactivateAccount(): Promise<ServiceResult<boolean>> {
+  const { data, error } = await supabase.rpc('reactivate_my_account');
+  if (error) return toResult<boolean>(null, error);
+  return { data: data === true, error: null };
+}
+
 export async function deleteAccount(id: string): Promise<ServiceResult<{ id: string }>> {
   const { error } = await supabase.rpc('delete_my_account');
   if (error) return toResult<{ id: string }>(null, error);

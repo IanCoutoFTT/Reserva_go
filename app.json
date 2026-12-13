@@ -21,12 +21,16 @@
       "package": "com.reservago.app",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#1B2E24"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -41,7 +45,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O ReservaGO precisa acessar suas fotos para você escolher a foto de perfil e as fotos da sua cabana."
+          "photosPermission": "O ReservaGO precisa acessar suas fotos para você escolher a foto de perfil e as fotos da sua cabana.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [

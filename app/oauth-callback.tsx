@@ -2,7 +2,12 @@ import { useRouter } from 'expo-router';
 import { useURL } from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { exitAuthFlow } from '../components/auth/authNavigation';
 import { supabase } from '../lib/supabase';
+
+/** De quanto em quanto tempo conferir se a sessão já existe, e quando desistir. */
+const CHECK_EVERY_MS = 700;
+const GIVE_UP_AFTER_MS = 12000;
 
 // Rota: /oauth-callback (reservago://oauth-callback, ou exp://.../--/oauth-callback
 // dentro do Expo Go — o "--/" é inserido automaticamente pelo Expo Go, não faz
@@ -12,14 +17,41 @@ import { supabase } from '../lib/supabase';
 // e o Supabase redireciona pra cá com "?code=" na URL (fluxo PKCE). Essa tela
 // só troca esse código pela sessão — o AuthContext escuta
 // supabase.auth.onAuthStateChange e atualiza o usuário sozinho a partir daí.
+//
+// No Android, quem costuma trocar o código é a própria tela de login
+// (app/login.tsx), e esta aqui abre por cima sem receber a URL, ou recebe um
+// código já usado. Por isso ela não depende só da URL: assim que existir uma
+// sessão, sai. Antes ficava girando até a pessoa fechar o app.
 export default function OAuthCallback() {
   const url = useURL();
   const router = useRouter();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const handledRef = useRef(false);
+  const leftRef = useRef(false);
+
+  const leave = () => {
+    if (leftRef.current) return;
+    leftRef.current = true;
+    exitAuthFlow(router, '/(tabs)');
+  };
+
+  const hasSession = async () => {
+    const { data } = await supabase.auth.getSession();
+    return !!data?.session;
+  };
 
   useEffect(() => {
-    console.log('[oauth-callback] tela montada');
+    const startedAt = Date.now();
+    const timer = setInterval(async () => {
+      if (await hasSession()) {
+        clearInterval(timer);
+        leave();
+      } else if (Date.now() - startedAt >= GIVE_UP_AFTER_MS) {
+        clearInterval(timer);
+        setErrorMessage('O login demorou mais que o esperado. Tente entrar novamente.');
+      }
+    }, CHECK_EVERY_MS);
+    return () => clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -38,6 +70,7 @@ export default function OAuthCallback() {
       const code = codeMatch ? decodeURIComponent(codeMatch[1]) : null;
       if (!code) {
         console.log('[oauth-callback] não achei "code=" na URL');
+        if (await hasSession()) return leave();
         setErrorMessage('Não foi possível ler o código de autorização retornado.');
         return;
       }
@@ -46,12 +79,13 @@ export default function OAuthCallback() {
       console.log('[oauth-callback] exchangeCodeForSession ->', { error: error?.message ?? null });
 
       if (error) {
+        // Código já trocado pela tela de login: a sessão existe, então deu certo.
+        if (await hasSession()) return leave();
         setErrorMessage(error.message);
         return;
       }
 
-      console.log('[oauth-callback] sessão trocada com sucesso, redirecionando para /(tabs)');
-      router.replace('/(tabs)');
+      leave();
     })();
   }, [url]);
 

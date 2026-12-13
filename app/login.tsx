@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   },
   checkboxOn: { backgroundColor: RF.moss, borderColor: RF.moss },
   checkmark: { color: RF.white, fontSize: 12, fontWeight: '800', marginTop: -1 },
-  rememberText: { fontSize: 13, color: RF.muted },
+  rememberText: { flexShrink: 1, fontSize: 13, color: RF.muted },
   explore: { textDecorationLine: 'underline', color: RF.warmgray },
   devHint: { fontSize: 11, color: '#A8A29E', textAlign: 'center' },
   features: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 20 },
